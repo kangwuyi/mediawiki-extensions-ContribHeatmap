@@ -114,7 +114,29 @@ systemctl restart php*-fpm
 
 ---
 
-## 五、 常见排查要点
+## 五、 图片示例
+
+默认绿色主题：
+
+![默认绿色主题](assets/exp1.png)
+
+自定义蓝色主题：
+
+![自定义蓝色主题](assets/exp2.png)
+
+暗色皮肤（自定义颜色）：
+
+![暗色皮肤](assets/exp3.png)
+
+---
+
+## 六、 常见排查要点
 
 1. **`Special:Version` 中未显示扩展**：检查 `wfLoadExtension( 'ContribHeatmap' );` 是否被注释或放在了 `LocalSettings.php` 的 `return;` 语句之后，并确认目录层级为 `extensions/ContribHeatmap/extension.json`（无多余嵌套目录）。
 2. **页面原样显示 `{{#contribheatmap:...}}`**：通常是 `rebuildLocalisationCache` 由 `root` 身份运行导致 `cache/` 目录权限冲突，重新执行第三节中的 `chown` 与 `sudo -u www-data` 重建命令后，编辑保存一次测试页面即可刷新 Parser Cache。
+
+## 七、错误排查
+
+```bash
+php maintenance/run.php eval.php <<< 'use MediaWiki\MediaWikiServices; use MediaWiki\Title\Title; use MediaWiki\Parser\ParserOptions; echo MediaWikiServices::getInstance()->getParser()->parse("{{#contribheatmap: user=kangkk | year=2026 }}", Title::newMainPage(), ParserOptions::newFromAnon())->getContentHolderText();'
+```
