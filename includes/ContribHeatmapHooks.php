@@ -43,7 +43,6 @@ class ContribHeatmapHooks {
 
 		$services = MediaWikiServices::getInstance();
 
-		// 校验用户名并标准化（确保缓存 Key 一致）
 		$normalizedUser = '';
 		if ( $userName !== '' ) {
 			$user = $services->getUserFactory()->newFromName( $userName );
@@ -53,20 +52,17 @@ class ContribHeatmapHooks {
 			$normalizedUser = $user->getName();
 		}
 
-		// 确定起止时间戳（UTC 零点对齐）
 		if ( $isRolling ) {
 			$todayStr = gmdate( 'Y-m-d' );
 			$endTimestamp = gmmktime( 0, 0, 0, (int)gmdate( 'n' ), (int)gmdate( 'j' ), (int)gmdate( 'Y' ) );
-			// 往前推 364 天，加上今天共 365 天（如果是闰年跨度则为 366 天）
 			$startTimestamp = strtotime( '-1 year +1 day', $endTimestamp );
-			$cacheDateScope = 'rolling_' . $todayStr;
+			$cacheDateScope = 'rolling_v2_' . $todayStr;
 		} else {
 			$startTimestamp = gmmktime( 0, 0, 0, 1, 1, $specificYear );
 			$endTimestamp = gmmktime( 0, 0, 0, 12, 31, $specificYear );
-			$cacheDateScope = 'year_' . $specificYear;
+			$cacheDateScope = 'year_v2_' . $specificYear;
 		}
 
-		// 使用 WANObjectCache（APCu）缓存查询结果 1 小时，防 purge 穿透
 		$cache = $services->getMainWANObjectCache();
 		$cacheKey = $cache->makeKey(
 			'contribheatmap',
@@ -98,24 +94,20 @@ class ContribHeatmapHooks {
 
 				$res = $dbr->select(
 					$tables,
-					[
-						'day' => 'LEFT(rev_timestamp, 8)',
-						'cnt' => 'COUNT(*)',
-					],
+					[ 'rev_timestamp' ],
 					$conds,
 					__METHOD__,
-					[ 'GROUP BY' => 'LEFT(rev_timestamp, 8)' ],
+					[],
 					$joins
 				);
 
 				$counts = [];
 				$totalEdits = 0;
 				foreach ( $res as $row ) {
-					$d = (string)$row->day;
-					$dateKey = substr( $d, 0, 4 ) . '-' . substr( $d, 4, 2 ) . '-' . substr( $d, 6, 2 );
-					$c = (int)$row->cnt;
-					$counts[$dateKey] = $c;
-					$totalEdits += $c;
+					$ts = (string)$row->rev_timestamp;
+					$dateKey = substr( $ts, 0, 4 ) . '-' . substr( $ts, 4, 2 ) . '-' . substr( $ts, 6, 2 );
+					$counts[$dateKey] = ( $counts[$dateKey] ?? 0 ) + 1;
+					$totalEdits++;
 				}
 
 				return [
@@ -186,7 +178,6 @@ class ContribHeatmapHooks {
 			$width, $height, $width, $height, $width, $height
 		);
 
-		// 1. 可选：顶部月份与左侧星期坐标轴
 		if ( $showAxes ) {
 			$monthNames = [ 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ];
 			$lastMonth = -1;
@@ -198,7 +189,6 @@ class ContribHeatmapHooks {
 				$col = (int)floor( ( $i + $startDay ) / 7 );
 
 				if ( $m !== $lastMonth ) {
-					// 确保相邻月份标签至少间隔 3 列，防止首尾月份文字重叠
 					if ( $col - $lastLabelCol >= 3 ) {
 						$html .= sprintf(
 							'<text x="%d" y="11" fill="%s" style="%s">%s</text>',
@@ -225,7 +215,6 @@ class ContribHeatmapHooks {
 			}
 		}
 
-		// 2. 渲染主网格
 		for ( $i = 0; $i < $totalDays; $i++ ) {
 			$dayTs = $startTimestamp + ( $i * 86400 );
 			$dateStr = gmdate( 'Y-m-d', $dayTs );
@@ -264,7 +253,6 @@ class ContribHeatmapHooks {
 			);
 		}
 
-		// 3. 可选：底部统计文案与图例
 		if ( $showLegend ) {
 			$footerY = $offsetY + $gridHeight + 17;
 			$html .= sprintf(
