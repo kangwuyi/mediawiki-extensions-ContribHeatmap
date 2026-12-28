@@ -1,0 +1,21 @@
+{
+  "name": "ContribHeatmap",
+  "version": "1.0.0",
+  "author": "Custom",
+  "description": "Renders a GitHub-style contribution heatmap via parser function.",
+  "license-name": "MIT",
+  "type": "parserhook",
+  "requires": {
+    "MediaWiki": ">= 1.40.0"
+  },
+  "AutoloadNamespaces": {
+    "MediaWiki\\Extension\\ContribHeatmap\\": "includes/"
+  },
+  "ExtensionMessagesFiles": {
+    "ContribHeatmapMagic": "ContribHeatmap.i18n.magic.php"
+  },
+  "Hooks": {
+    "ParserFirstCallInit": "MediaWiki\\Extension\\ContribHeatmap\\ContribHeatmapHooks::onParserFirstCallInit"
+  },
+  "manifest_version": 2
+}
